@@ -70,6 +70,7 @@
 7. **自动重部署**：推送到 `main` 后 Render 自动重新构建（Blueprint autoDeploy）。轮询 `/api/health`：20:09:20 起服务端返回 `2026-12-26 20:09:19`（与北京时间偏差 2 秒），新实例 Live；实例磁盘重置为干净种子库。
 8. **最终验收**：`scripts/deploy_verify.py` **25/25** 通过；`scripts/cloud_browser_check.js` **12/12** 通过，控制台 / 页面异常 / 失败请求 **0 条**；桌面 + 390 宽手机视口共 10 张公网截图生成。验收后清理了探针留下的两条管理员问答记录，再由浏览器验收写入 1 条 DeepSeek 问答与 1 条手机端本地问答作为线上演示数据（当前大屏“最近提问”可见）。
 9. **公网登录页凭据修复**：实际在联想浏览器打开公网登录页后发现，旧版沿用了本机的“管理员 · admin”一键按钮和 `Admin@123456` 提示；但云端管理员密码已被独立随机密码覆盖，点击该按钮会 401，且“本地演示环境 / 数据存储于本机”文案与云端不符。提交 `a2b6eff fix: hide default admin quick-login on public cloud login page`：`static/js/core.js` 的 `renderAuth` 按 `localhost / 127.0.0.1 / [::1] / file:` 判定本机；**公网登录页只渲染“读者 · demo”一键入口**与“云端演示环境 · HTTPS / 管理员密码由部署者单独保管”文案，本机登录页仍保留管理员、读者两个一键入口。`scripts/cloud_browser_check.js` 增加断言（同一项 12 项检查内）：公网登录页不得出现管理员一键按钮，也不得在说明中出现 `Admin@123456`。Render 自动重部署后（`run/redeploy_fix_poll.out.txt` 显示 20:20:15 起新实例生效），`cloud_browser_check.js` 再次 **12/12** 通过并刷新 10 张公网截图；`01-login.png`、`07-mobile-login.png` 已不再显示管理员一键入口或默认密码。
+10. **静态资源缓存策略修复**：修复上线后，用户已打开的公网标签页刷新仍显示旧登录页（旧 `core.js` 被浏览器按 `Cache-Control: public, max-age=3600` 缓存 1 小时）。`sdmz/server.py` 改为：入口页与应用 `.js` / `.css` 返回 `Cache-Control: no-cache`；`static/index.html` 给本应用脚本与样式加 `?v=20261226` 版本参数，强制旧缓存失效；ECharts 库保留 1 天缓存、图片保留 1 小时。该提交随 `main` 自动重部署，并用新版本页面复核登录页与后续更新。
 
 ---
 

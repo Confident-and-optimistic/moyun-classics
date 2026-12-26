@@ -106,9 +106,14 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         data = candidate.read_bytes()
         self._quiet_log = True
-        cache = "no-cache" if candidate.name == "index.html" else "public, max-age=3600"
+        # 应用脚本 / 样式与入口页每次重新验证，避免重新部署后浏览器仍执行上一版 JS；
+        # 体积较大的第三方库与图片继续短时缓存。
         if candidate.name in ("echarts.min.js", "echarts-wordcloud.min.js"):
             cache = "public, max-age=86400"
+        elif candidate.name == "index.html" or candidate.name.endswith((".js", ".css")):
+            cache = "no-cache"
+        else:
+            cache = "public, max-age=3600"
         self._send(200, data, ctype, cache)
 
     def _handle(self, method: str):

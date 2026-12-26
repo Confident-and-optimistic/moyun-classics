@@ -51,6 +51,7 @@ sdmz/server.py  ThreadingHTTPServer
 - 运行时适配：`server.main()` 的 `--host` / `--port` 默认值读取 `MOYUN_HOST`/`HOST`、`MOYUN_PORT`/`PORT`（CLI 参数仍可覆盖），托管平台注入 `PORT` 后即监听 `0.0.0.0:$PORT`；本地无这些变量时仍是 `127.0.0.1:8000`。
 - 云端初始化：`db._seed_users` 在首次建库时用 `MOYUN_ADMIN_PASSWORD` / `MOYUN_DEMO_PASSWORD` 覆盖初始密码（8–72 位；不设置则仍为本地默认 `Admin@123456` / `Demo@123456`）。数据库只保存 PBKDF2 哈希；已有数据库不会因修改环境变量而改密。
 - **公网登录页凭据边界**：`pages`/`core.js` 的 `renderAuth` 用 `localDemo` 判定访问环境（`file:` 或 `localhost` / `127.0.0.1` / `::1` / `[::1]`）。本机显示“管理员 · admin”与“读者 · demo”两个一键入口和本地演示提示；**公网仅渲染“读者 · demo”一键入口**，不展示云端管理员账号、默认密码或“数据存储于本机”之类的错误文案，管理员必须用云端随机密码表单登录。`cloud_browser_check.js` 对公网登录页增加了“无管理员一键按钮、说明中无 `Admin@123456`”断言。
+- **静态资源缓存策略**：`server._serve_static` 对 `index.html`、应用 `.js` / `.css` 返回 `Cache-Control: no-cache`，同时 `static/index.html` 给本应用脚本 / 样式加 `?v=20261226` 版本参数；避免重新部署后浏览器仍用旧的 `core.js`（走查时公共登录页旧版曾因 1 小时缓存而继续显示管理员入口）。ECharts 资源保留 1 天缓存、图片保留 1 小时缓存。
 - **云端时区修复**：Render 容器系统时区为 UTC。`db.now_dt()` 固定使用 `datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)`（`CN_TZ = UTC+8`，保持与本地 SQLite 一致的 naive 时间字符串）；`api._dashboard` 的“今天”用 `db.now_dt().date()`，`qa._llm_used_today()` 用 `db.today_str()`（与 `qa_logs` 的北京时间口径一致，避免 UTC 0–8 点误判每日额度）。修复后公网 `/api/health` 与北京时间偏差 1–2 秒，大屏“最近提问”显示“刚刚”。详见 `DEPLOYMENT.md` §3。
 - 启动日志不再输出任何密码；云端若检测到 `RENDER` 且未设置 `MOYUN_ADMIN_PASSWORD`，会打印警告（仍建议必须配置）。启动横幅只显示 DeepSeek 是否启用及每日上限。
 - 公网成本保护：`MOYUN_LLM_DAILY_LIMIT` 读取 `qa_logs` 中当天 `source='deepseek'` 的成功次数；达到上限后 `_try_llm` 直接返回 `None`，并把“今日额度已用完，本次由本地知识库作答”的提示追加在本地兜底答案后。并发下可能略微超过上限（非原子计数），对课程演示足够。
