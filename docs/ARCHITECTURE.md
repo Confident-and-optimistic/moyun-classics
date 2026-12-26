@@ -46,7 +46,7 @@ sdmz/server.py  ThreadingHTTPServer
 
 ### 2.1 云端部署形态（Render）
 
-- **线上状态（2026-12-26 20:20 北京时间）**：<https://moyun-classics.onrender.com> 已 Live（应用提交 `a2b6eff`，包含云端适配 `0aeb375`、时区修复 `559e6df` 与公网登录页凭据修复 `a2b6eff`；最新文档提交见 `main` HEAD）；Render 服务 `moyun-classics`（`srv-dcnqpt4ipgvc73ddsqeg`），Blueprint `exs-dcnqpnkipgvc73ddsdp0`，Singapore / Free。公网 API 验收 **25 / 25**、公网真实浏览器验收 **12 / 12**；详见 [`DEPLOYMENT.md`](DEPLOYMENT.md) 与 `run/deploy.out.txt`、`run/cloud_browser.out.txt`。
+- **线上状态（2026-12-26 20:26 北京时间）**：<https://moyun-classics.onrender.com> 已 Live（应用代码提交 `ade30e7`，包含云端适配 `0aeb375`、时区修复 `559e6df`、公网登录页凭据修复 `a2b6eff` 与静态资源缓存修复 `ade30e7`；最新提交见 `main` HEAD）；Render 服务 `moyun-classics`（`srv-dcnqpt4ipgvc73ddsqeg`），Blueprint `exs-dcnqpnkipgvc73ddsdp0`，Singapore / Free。公网 API 验收 **25 / 25**、公网真实浏览器验收 **12 / 12**；详见 [`DEPLOYMENT.md`](DEPLOYMENT.md) 与 `run/deploy.out.txt`、`run/cloud_browser.out.txt`。
 - 仓库：`https://github.com/Confident-and-optimistic/moyun-classics`；Blueprint：`render.yaml`（`runtime: python`、`plan: free`、`region: singapore`、`buildCommand: pip install -r requirements.txt`、`startCommand: python run.py`、`healthCheckPath: /api/health`）。
 - 运行时适配：`server.main()` 的 `--host` / `--port` 默认值读取 `MOYUN_HOST`/`HOST`、`MOYUN_PORT`/`PORT`（CLI 参数仍可覆盖），托管平台注入 `PORT` 后即监听 `0.0.0.0:$PORT`；本地无这些变量时仍是 `127.0.0.1:8000`。
 - 云端初始化：`db._seed_users` 在首次建库时用 `MOYUN_ADMIN_PASSWORD` / `MOYUN_DEMO_PASSWORD` 覆盖初始密码（8–72 位；不设置则仍为本地默认 `Admin@123456` / `Demo@123456`）。数据库只保存 PBKDF2 哈希；已有数据库不会因修改环境变量而改密。
@@ -217,6 +217,7 @@ SQLite 开启 `PRAGMA foreign_keys = ON`，主要表：
 | `scripts/deploy_verify.py`（公网） | **25 / 25 通过** | 目标 `https://moyun-classics.onrender.com`：健康检查与北京时间（偏差 1–2 秒）、首页与静态资源、794 / 398 / 791 / 41、默认管理员密码 401、云端管理员 / demo 登录、权限 403 / 401、本地问答含贾政、DeepSeek 增强（`source=deepseek`，长答约 1200 字、约 6 秒）、图谱 25 / 56 与 398 / 791、词云四图 100 / 100 / 100 / 33、数据大屏、历史（耗时与字数随模型波动，以 `run/deploy.out.txt` 为准） | `run/deploy.out.txt` |
 | `scripts/cloud_browser_check.js`（公网） | **12 / 12 通过**，异常 0 | Chrome headless 经代理访问公网：公网登录页仅读者 demo 一键入口、无管理员默认凭据；云端管理员表单登录、DeepSeek 回答渲染、全库图谱 398 / 791、词云 4 canvas、大屏 4 指标 + 5 canvas、手机 390 宽登录 / 首页 / 问答 / 大屏无横向溢出、手机问答含贾政 | `run/cloud_browser.out.txt`、`docs/screenshots/cloud/` |
 | 公网登录页凭据修复（`a2b6eff`） | 通过 | 修复前公网登录页展示“管理员 · admin”一键入口与 `Admin@123456` 文案（实际云端默认密码已失效，点击会 401）；修复后公网只展示读者 demo 入口，`cloud_browser_check.js` 断言通过，10 张公网截图已刷新 | `run/redeploy_fix_poll.out.txt`、`run/cloud_browser.out.txt`、`docs/screenshots/cloud/01-login.png`、`07-mobile-login.png` |
+| 静态资源缓存修复（`ade30e7`） | 通过 | JS/CSS 改为 `Cache-Control: no-cache`，入口引用 `?v=20261226`；隔离本地服务实测入口 / JS 为 no-cache、图片为 1 小时缓存；公网重部署后轮询确认 `index_cc=no-cache`、`js_cc=no-cache`，并在用户浏览器刷新看到新登录页（无管理员一键入口） | `run/redeploy_final_poll.out.txt`、`sdmz/server.py`、`static/index.html` |
 | 云端时区（Render） | 通过 | 修复前 UTC 导致大屏显示 12:06 / “8 小时前”；修复后 health 偏差 1–2 秒、大屏显示北京时间、最近提问“刚刚” | `run/redeploy_poll.out.txt`、`docs/screenshots/cloud/06-dashboard.png` |
 
 测试注意事项：
@@ -230,7 +231,7 @@ SQLite 开启 `PRAGMA foreign_keys = ON`，主要表：
 
 - 桌面 1440×1000：登录、首页、图书详情、问答空态 / 回答、图谱全图 / 聚焦 / 侧栏 / 二阶、词云、大屏、后台三 tab、个人中心资料 / 手记，均已逐张查看最终截图；无横向溢出、无遮挡关键操作的情况。
 - 移动 390×844：首屏、抽屉导航、问答（空态 / 回答）、聚焦图谱、词云、大屏、后台、个人中心逐张查看；修复了问答头部换行、后台 tab 折行、图谱节点出屏、词云副标题孤字换行等问题后重拍。
-- 公网线上：桌面登录、DeepSeek 回答、全图、词云、大屏与手机登录 / 首页 / 问答 / 大屏共 10 张截图已查看；时区修复后大屏时间与“刚刚”正确，DeepSeek 徽标与正文渲染正常。**走查中发现的公网登录页默认管理员入口 / 错误文案问题已修复（`a2b6eff`）**：修复后公网登录页只显示读者 demo 一键入口与云端提示，桌面与手机登录截图均已刷新。公网截图在 `docs/screenshots/cloud/`。
+- 公网线上：桌面登录、DeepSeek 回答、全图、词云、大屏与手机登录 / 首页 / 问答 / 大屏共 10 张截图已查看；时区修复后大屏时间与“刚刚”正确，DeepSeek 徽标与正文渲染正常。**走查中发现的公网登录页默认管理员入口 / 错误文案问题已修复（`a2b6eff`）**：修复后公网登录页只显示读者 demo 一键入口与云端提示，桌面与手机登录截图均已刷新；又因旧 `core.js` 被 1 小时缓存导致用户浏览器刷新仍是旧版，补充缓存修复（`ade30e7`）并在实际浏览器刷新确认新登录页生效。公网截图在 `docs/screenshots/cloud/`。
 - 视觉回归中特别处理了 `.page` 进入动画（0.38s）与 modal 动画（0.28s）造成的截图泛白、toast 残留：最终脚本在截图前清除 toast / 等待动画结束。
 
 ## 8. 已知边界与后续可做

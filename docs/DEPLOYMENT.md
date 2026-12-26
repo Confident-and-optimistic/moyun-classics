@@ -1,6 +1,6 @@
 # 墨韵 · 公网部署与验收记录
 
-> 状态：**已上线**（Render Blueprint 自动部署 · 2026-12-26 20:20 北京时间；应用提交 `a2b6eff`，最新文档提交见 `main` HEAD）
+> 状态：**已上线**（Render Blueprint 自动部署 · 2026-12-26 20:26 北京时间；应用代码提交 `ade30e7`，最新提交见 `main` HEAD）
 > 公网地址：**<https://moyun-classics.onrender.com>**
 > 仓库：**<https://github.com/Confident-and-optimistic/moyun-classics>**
 
@@ -20,7 +20,7 @@
 | 部署方式 | Blueprint（读取仓库根目录 `render.yaml`），`autoDeploy: true` |
 | 区域 / 套餐 | Singapore · Free |
 | 运行时 | Python 3.12.6；`pip install -r requirements.txt`（无第三方依赖）；`python run.py`；初始构建约 39 秒 |
-| 应用提交 | `559e6df fix: use Beijing time for cloud timestamps and add deployment verification`（含云端时区修复与部署验证脚本；最新文档提交见仓库 HEAD） |
+| 应用代码提交 | `ade30e7 fix: prevent stale cached app scripts after deployment`（包含前置应用提交 `0aeb375` 云端适配、`559e6df` 时区修复、`a2b6eff` 公网登录页凭据修复；最新提交见仓库 HEAD） |
 | 线上数据 | 首次启动自动 seed：**398 位人物 / 791 条关系 / 794 条原始三元组 / 41 个虚构读者账号**；只读体验数据全部可用 |
 | 读者体验账号 | `demo` / `Demo@123456`（公开可用，角色为普通读者） |
 | 管理员账号 | `admin` / **独立云端密码**（不是本地默认 `Admin@123456`；密码由 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，见 §4） |
@@ -70,7 +70,7 @@
 7. **自动重部署**：推送到 `main` 后 Render 自动重新构建（Blueprint autoDeploy）。轮询 `/api/health`：20:09:20 起服务端返回 `2026-12-26 20:09:19`（与北京时间偏差 2 秒），新实例 Live；实例磁盘重置为干净种子库。
 8. **最终验收**：`scripts/deploy_verify.py` **25/25** 通过；`scripts/cloud_browser_check.js` **12/12** 通过，控制台 / 页面异常 / 失败请求 **0 条**；桌面 + 390 宽手机视口共 10 张公网截图生成。验收后清理了探针留下的两条管理员问答记录，再由浏览器验收写入 1 条 DeepSeek 问答与 1 条手机端本地问答作为线上演示数据（当前大屏“最近提问”可见）。
 9. **公网登录页凭据修复**：实际在联想浏览器打开公网登录页后发现，旧版沿用了本机的“管理员 · admin”一键按钮和 `Admin@123456` 提示；但云端管理员密码已被独立随机密码覆盖，点击该按钮会 401，且“本地演示环境 / 数据存储于本机”文案与云端不符。提交 `a2b6eff fix: hide default admin quick-login on public cloud login page`：`static/js/core.js` 的 `renderAuth` 按 `localhost / 127.0.0.1 / [::1] / file:` 判定本机；**公网登录页只渲染“读者 · demo”一键入口**与“云端演示环境 · HTTPS / 管理员密码由部署者单独保管”文案，本机登录页仍保留管理员、读者两个一键入口。`scripts/cloud_browser_check.js` 增加断言（同一项 12 项检查内）：公网登录页不得出现管理员一键按钮，也不得在说明中出现 `Admin@123456`。Render 自动重部署后（`run/redeploy_fix_poll.out.txt` 显示 20:20:15 起新实例生效），`cloud_browser_check.js` 再次 **12/12** 通过并刷新 10 张公网截图；`01-login.png`、`07-mobile-login.png` 已不再显示管理员一键入口或默认密码。
-10. **静态资源缓存策略修复**：修复上线后，用户已打开的公网标签页刷新仍显示旧登录页（旧 `core.js` 被浏览器按 `Cache-Control: public, max-age=3600` 缓存 1 小时）。`sdmz/server.py` 改为：入口页与应用 `.js` / `.css` 返回 `Cache-Control: no-cache`；`static/index.html` 给本应用脚本与样式加 `?v=20261226` 版本参数，强制旧缓存失效；ECharts 库保留 1 天缓存、图片保留 1 小时。该提交随 `main` 自动重部署，并用新版本页面复核登录页与后续更新。
+10. **静态资源缓存策略修复**：修复上线后，用户已打开的公网标签页刷新仍显示旧登录页（旧 `core.js` 被浏览器按 `Cache-Control: public, max-age=3600` 缓存 1 小时）。`sdmz/server.py` 改为：入口页与应用 `.js` / `.css` 返回 `Cache-Control: no-cache`；`static/index.html` 给本应用脚本与样式加 `?v=20261226` 版本参数，强制旧缓存失效；ECharts 库保留 1 天缓存、图片保留 1 小时（提交 `ade30e7`）。该提交随 `main` 自动重部署（`run/redeploy_final_poll.out.txt` 记录 20:26 起 `index_cc=no-cache`、`js_cc=no-cache`、新实例生效），并在用户实际浏览器刷新确认新的公网登录页（无管理员一键入口）。
 
 ---
 
@@ -96,7 +96,7 @@
 | 类别 | 结果 |
 | --- | --- |
 | 健康检查、北京时间 | `HTTP 200`；`server` 时间为北京时间，偏差 1–2 秒 |
-| 首页与静态资源 | SPA 1674 字节；`app.css` 91657 字节；`app.js` 5476 字节；红楼封面 25254 字节；红楼横幅 464366 字节 |
+| 首页与静态资源 | SPA 约 1.8 KB（1773 字节，入口脚本 / 样式带 `?v=20261226`）；`app.css` 91657 字节；`app.js` 5476 字节；红楼封面 25254 字节；红楼横幅 464366 字节 |
 | 首页统计 | `triples=794 / nodes=398 / relations=791 / users=41`；四书卡片齐全 |
 | 凭据边界 | 默认 `admin / Admin@123456` → 401；云端管理员密码 → 200（role=admin）；`demo` → 200（role=user） |
 | 权限边界 | 管理员 `/api/admin/nodes` → 200（total=398）；普通读者访问 → 403；未登录 `/api/graph` → 401 |
@@ -145,6 +145,7 @@
 | 公网部署验收（API） | **25 / 25** | `run/deploy.out.txt` |
 | 公网真实浏览器验收 | **12 / 12**，异常 0 | `run/cloud_browser.out.txt`、`docs/screenshots/cloud/` |
 | 公网登录页凭据边界（修复后） | 12/12 中包含：公网无管理员一键入口、无默认密码提示，仅读者 demo 一键；云管理员表单登录成功 | `run/cloud_browser.out.txt`、`01-login.png`、`07-mobile-login.png` |
+| 静态资源缓存（`ade30e7`） | 入口与 JS/CSS 返回 no-cache，图片保留短缓存；重部署后公网实测 `index_cc=no-cache`、`js_cc=no-cache`；用户实际浏览器刷新显示修复后的登录页 | `run/redeploy_final_poll.out.txt` |
 | 云端时区 | health 时间与北京时间偏差 1–2 秒；大屏显示北京时间、最近提问“刚刚” | `run/redeploy_poll.out.txt`、`docs/screenshots/cloud/06-dashboard.png` |
 
 ---

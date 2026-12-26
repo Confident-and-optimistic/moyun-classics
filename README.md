@@ -51,7 +51,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 > **公网地址**：<https://moyun-classics.onrender.com>（电脑、手机浏览器均可访问）
 >
-> **当前状态**：Live · 2026-12-26 20:20 北京时间 · 应用提交 `a2b6eff`（最新文档提交见 `main` HEAD）· 部署验收 **25 / 25**、真实浏览器验收 **12 / 12**
+> **当前状态**：Live · 2026-12-26 20:26 北京时间 · 应用代码提交 `ade30e7`（最新提交见 `main` HEAD）· 部署验收 **25 / 25**、真实浏览器验收 **12 / 12**
 >
 > **仓库**：[`Confident-and-optimistic/moyun-classics`](https://github.com/Confident-and-optimistic/moyun-classics)（public）
 >
@@ -67,6 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 - **云端管理员密码**：通过 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，**不会使用本地默认密码**；`scripts/start.ps1` 仍保留本地默认密码，互不影响。`MOYUN_DEMO_PASSWORD` 可覆盖演示用户密码（未设时默认 `Demo@123456`）。
 - **云端 DeepSeek**：Render Secret `DEEPSEEK_API_KEY` 已配置并实测（公网开放问题返回 `source=deepseek`、真实 Markdown 长答）；全站每日上限由 `MOYUN_LLM_DAILY_LIMIT=50` 控制，超限自动回退本地知识库并提示。Key 不写入仓库、数据库、日志或页面。
 - **业务时区**：Render 容器为 UTC，代码固定按北京时间（UTC+8）写入 / 展示时间；修复后公网 `/api/health` 与北京时间偏差 1–2 秒，大屏“最近提问”显示“刚刚”。
+- **静态资源更新**：入口页与应用 `.js` / `.css` 以 `Cache-Control: no-cache` 返回，且入口引用带 `?v=20261226` 版本参数；重新部署后普通刷新即可载入新代码，不会继续执行旧缓存脚本。
 
 | 环境变量 | 是否必需 | 说明 |
 | --- | --- | --- |
