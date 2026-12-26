@@ -1,0 +1,27 @@
+# Render Blueprint：墨韵 · 四大名著智能问答与分析平台
+# 首次部署会自动 seed 真实图谱（398 人物 / 791 关系）与 41 个演示用户。
+# 带 sync: false 的变量不会从仓库读取，需在 Render 控制台填写。
+services:
+  - type: web
+    name: moyun-classics
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: HOST
+        value: "0.0.0.0"
+      - key: MOYUN_LLM_DAILY_LIMIT
+        value: "50"
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: MOYUN_ADMIN_PASSWORD
+        sync: false

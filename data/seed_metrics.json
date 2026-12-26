@@ -1,0 +1,276 @@
+{
+  "source": "sdmz.sql · tb_qa_log（仅聚合统计）",
+  "total_records": 118,
+  "work_heat": {
+    "sanguoyanyi": 61,
+    "shuihuzhuan": 9,
+    "hongloumeng": 38,
+    "xiyouji": 10
+  },
+  "person_demand": {
+    "sanguoyanyi": [
+      {
+        "name": "夏侯惇",
+        "count": 12
+      },
+      {
+        "name": "诸葛亮",
+        "count": 10
+      },
+      {
+        "name": "曹操",
+        "count": 4
+      },
+      {
+        "name": "韩遂",
+        "count": 4
+      },
+      {
+        "name": "孙大炮",
+        "count": 3
+      },
+      {
+        "name": "马超",
+        "count": 2
+      },
+      {
+        "name": "司马炎",
+        "count": 2
+      },
+      {
+        "name": "马腾",
+        "count": 2
+      },
+      {
+        "name": "庞德",
+        "count": 2
+      },
+      {
+        "name": "孙权",
+        "count": 1
+      },
+      {
+        "name": "马谡",
+        "count": 1
+      },
+      {
+        "name": "贾诩",
+        "count": 1
+      },
+      {
+        "name": "曹昂",
+        "count": 1
+      },
+      {
+        "name": "吴国太",
+        "count": 1
+      },
+      {
+        "name": "刘辩",
+        "count": 1
+      },
+      {
+        "name": "曹植",
+        "count": 1
+      },
+      {
+        "name": "曹丕",
+        "count": 1
+      },
+      {
+        "name": "卞氏",
+        "count": 1
+      },
+      {
+        "name": "荀彧",
+        "count": 1
+      },
+      {
+        "name": "公孙越",
+        "count": 1
+      },
+      {
+        "name": "司马昭",
+        "count": 1
+      },
+      {
+        "name": "司马懿",
+        "count": 1
+      },
+      {
+        "name": "孙策",
+        "count": 1
+      },
+      {
+        "name": "庞统",
+        "count": 1
+      },
+      {
+        "name": "刘备",
+        "count": 1
+      },
+      {
+        "name": "张飞",
+        "count": 1
+      },
+      {
+        "name": "黄忠",
+        "count": 1
+      },
+      {
+        "name": "张宝",
+        "count": 1
+      },
+      {
+        "name": "张角",
+        "count": 1
+      }
+    ],
+    "shuihuzhuan": [
+      {
+        "name": "栾廷玉",
+        "count": 2
+      },
+      {
+        "name": "武松",
+        "count": 1
+      },
+      {
+        "name": "宋江",
+        "count": 1
+      },
+      {
+        "name": "石勇",
+        "count": 1
+      },
+      {
+        "name": "田虎",
+        "count": 1
+      },
+      {
+        "name": "鲁智深",
+        "count": 1
+      },
+      {
+        "name": "孙新",
+        "count": 1
+      },
+      {
+        "name": "解珍",
+        "count": 1
+      }
+    ],
+    "hongloumeng": [
+      {
+        "name": "薛宝琴",
+        "count": 7
+      },
+      {
+        "name": "邢岫烟",
+        "count": 5
+      },
+      {
+        "name": "林之孝",
+        "count": 4
+      },
+      {
+        "name": "薛姨妈",
+        "count": 3
+      },
+      {
+        "name": "贾环",
+        "count": 3
+      },
+      {
+        "name": "薛宝钗",
+        "count": 2
+      },
+      {
+        "name": "贾宝玉",
+        "count": 1
+      },
+      {
+        "name": "李纨",
+        "count": 1
+      },
+      {
+        "name": "贾赦",
+        "count": 1
+      },
+      {
+        "name": "吴贵",
+        "count": 1
+      },
+      {
+        "name": "贾母",
+        "count": 1
+      },
+      {
+        "name": "彩霞",
+        "count": 1
+      },
+      {
+        "name": "刘刘",
+        "count": 1
+      },
+      {
+        "name": "刘姥姥",
+        "count": 1
+      },
+      {
+        "name": "巧姐",
+        "count": 1
+      },
+      {
+        "name": "王熙凤",
+        "count": 1
+      },
+      {
+        "name": "林红玉",
+        "count": 1
+      },
+      {
+        "name": "王夫人",
+        "count": 1
+      },
+      {
+        "name": "袭人",
+        "count": 1
+      },
+      {
+        "name": "史湘云",
+        "count": 1
+      }
+    ],
+    "xiyouji": [
+      {
+        "name": "唐僧",
+        "count": 3
+      },
+      {
+        "name": "玉兔",
+        "count": 2
+      },
+      {
+        "name": "白龙马",
+        "count": 1
+      },
+      {
+        "name": "二郎神",
+        "count": 1
+      },
+      {
+        "name": "玉皇大帝",
+        "count": 1
+      },
+      {
+        "name": "龙王",
+        "count": 1
+      },
+      {
+        "name": "白骨精",
+        "count": 1
+      }
+    ]
+  }
+}
