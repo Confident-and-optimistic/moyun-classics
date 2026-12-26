@@ -655,6 +655,11 @@
   }
   function renderAuth(mode) {
     const isRegister = mode === 'register';
+    /* 本机演示环境保留“管理员/读者”两个一键入口；公网等远端访问只保留公开的读者体验账号，
+       不在页面上展示本机默认管理员密码（云端管理员使用单独设置的密码）。 */
+    const localDemo = (function () {
+      try { return location.protocol === 'file:' || ['localhost', '127.0.0.1', '::1', '[::1]'].indexOf(location.hostname) !== -1; } catch (e) { return true; }
+    })();
     document.title = (isRegister ? '注册' : '登录') + ' · 墨韵';
     document.body.style.overflow = '';
     const remembered = (function () { try { return localStorage.getItem(REMEMBER_KEY) || ''; } catch (e) { return ''; } })();
@@ -671,22 +676,25 @@
         '<button class="btn btn-primary btn-block auth-submit" id="auth-submit" type="submit">' + icon('log-in', 17) + '<span>落笔入卷</span></button>' +
         '</form>' +
         '<div class="auth-switch">已有账号？<a class="link" href="#/login">返回登录</a></div>' +
-        '<div class="auth-note">墨韵是为你而设的本地数字人文阅读空间。<br>注册即表示你愿意以善意与求知之心使用它。</div>';
+        '<div class="auth-note">' + (localDemo ? '墨韵是为你而设的本地数字人文阅读空间。' : '欢迎加入墨韵的数字人文阅读空间。') + '<br>注册即表示你愿意以善意与求知之心使用它。</div>';
     } else {
+      const adminQuickBtn = '<button type="button" class="demo-btn admin" data-demo-user="admin" data-demo-pass="Admin@123456"><span class="demo-ico">' + icon('shield', 16) + '</span><span><strong>管理员 · admin</strong><span>后台管理与数据维护</span></span></button>';
+      const readerQuickBtn = '<button type="button" class="demo-btn" data-demo-user="demo" data-demo-pass="Demo@123456"><span class="demo-ico">' + icon('book-open', 16) + '</span><span><strong>读者 · demo</strong><span>即刻体验问答与图谱</span></span></button>';
       form = '<form class="auth-form" id="auth-form" novalidate>' +
         '<div class="form-error hidden" id="auth-error" role="alert">' + icon('alert-triangle', 15) + '<span></span></div>' +
         '<div class="field"><label for="login-username">用户名</label><div class="input-wrap"><span class="in-ico">' + icon('user', 17) + '</span><input class="input" id="login-username" name="username" value="' + attr(remembered) + '" placeholder="请输入用户名" autocomplete="username" required autofocus></div></div>' +
         passwordField('login-password', 'password', '密码', '请输入登录密码', 'current-password') +
-        '<div class="auth-options"><label class="check-item"><input type="checkbox" id="remember"' + (remembered ? ' checked' : '') + '><span>记住用户名</span></label><span style="font-size:11.5px;color:var(--muted)">本地演示环境</span></div>' +
+        '<div class="auth-options"><label class="check-item"><input type="checkbox" id="remember"' + (remembered ? ' checked' : '') + '><span>记住用户名</span></label><span style="font-size:11.5px;color:var(--muted)">' + (localDemo ? '本地演示环境' : '云端演示环境 · HTTPS') + '</span></div>' +
         '<button class="btn btn-primary btn-block auth-submit" id="auth-submit" type="submit">' + icon('log-in', 17) + '<span>展卷入梦</span></button>' +
         '</form>' +
-        '<div class="auth-divider"><span>或使用演示账号一键进入</span></div>' +
-        '<div class="demo-buttons">' +
-        '<button type="button" class="demo-btn admin" data-demo-user="admin" data-demo-pass="Admin@123456"><span class="demo-ico">' + icon('shield', 16) + '</span><span><strong>管理员 · admin</strong><span>后台管理与数据维护</span></span></button>' +
-        '<button type="button" class="demo-btn" data-demo-user="demo" data-demo-pass="Demo@123456"><span class="demo-ico">' + icon('book-open', 16) + '</span><span><strong>读者 · demo</strong><span>即刻体验问答与图谱</span></span></button>' +
+        '<div class="auth-divider"><span>' + (localDemo ? '或使用演示账号一键进入' : '或使用读者体验账号一键进入') + '</span></div>' +
+        '<div class="demo-buttons"' + (localDemo ? '' : ' style="grid-template-columns:1fr"') + '>' +
+        (localDemo ? adminQuickBtn : '') + readerQuickBtn +
         '</div>' +
         '<div class="auth-switch">还没有账号？<a class="link" href="#/register">立刻注册一个</a></div>' +
-        '<div class="auth-note">演示账号：admin / Admin@123456（管理员）· demo / Demo@123456（读者）<br>所有数据存储于本机，不上传云端。</div>';
+        '<div class="auth-note">' + (localDemo
+          ? '演示账号：admin / Admin@123456（管理员）· demo / Demo@123456（读者）<br>所有数据存储于本机，不上传云端。'
+          : '读者体验：demo / Demo@123456 · 管理员密码由部署者单独保管<br>数据存储于云端演示实例，请勿填写真实个人敏感信息。') + '</div>';
     }
     app().innerHTML = '<div class="auth-page">' + authArtHtml() + '<section class="auth-panel"><div class="auth-card">' +
       '<div class="auth-brand-mobile"><span class="brand-seal">墨</span><span class="brand-text"><span class="brand-name">墨韵</span><span class="brand-sub">MOYUN · CLASSICS</span></span></div>' +

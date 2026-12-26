@@ -60,7 +60,14 @@ async function loginAdmin(page) {
     await page.goto(BASE + '/#/login', { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForSelector('#auth-form', { timeout: 30000 });
     await page.waitForTimeout(900);
-    check('公网登录页（真实浏览器）', (await page.title()).includes('墨韵'), await page.title());
+    const publicAuth = await page.evaluate(() => ({
+      adminQuick: !!document.querySelector('.demo-btn[data-demo-user="admin"]'),
+      readerQuick: !!document.querySelector('.demo-btn[data-demo-user="demo"]'),
+      note: (document.querySelector('.auth-note') || {}).textContent || '',
+    }));
+    check('公网登录页（真实浏览器）：只展示读者体验入口，不暴露管理员默认密码',
+      (await page.title()).includes('墨韵') && !publicAuth.adminQuick && publicAuth.readerQuick && !publicAuth.note.includes('Admin@123456'),
+      JSON.stringify(publicAuth));
     await shot(page, '01-login.png');
 
     await loginAdmin(page);

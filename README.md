@@ -57,7 +57,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 >
 > **Render**：Service `moyun-classics`（`srv-dcnqpt4ipgvc73ddsqeg`）· Blueprint `exs-dcnqpnkipgvc73ddsdp0` · Singapore · Free
 
-**公网账号**：读者体验 `demo / Demo@123456`（公开可用）；管理员 `admin` 的密码为 24 位随机云端密码（**不是**本机默认 `Admin@123456`，该默认密码在公网实测返回 HTTP 401），通过 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，交付时单独告知，并保存在本机 `run/cloud_admin_password.txt`（`run/` 已被 `.gitignore` 排除，不在仓库内）。
+**公网账号**：读者体验 `demo / Demo@123456`（公开可用）；管理员 `admin` 的密码为 24 位随机云端密码（**不是**本机默认 `Admin@123456`，该默认密码在公网实测返回 HTTP 401），通过 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，交付时单独告知，并保存在本机 `run/cloud_admin_password.txt`（`run/` 已被 `.gitignore` 排除，不在仓库内）。**公网登录页不展示管理员一键入口与本机默认密码**（只保留读者 `demo` 一键体验），本机 `127.0.0.1` / `localhost` 访问时仍保留管理员、读者两个一键入口。
 
 项目自带 [`render.yaml`](render.yaml) Blueprint，Render 会读取仓库根目录的配置并自动构建、启动；当前线上即按此部署。完整时间线、密钥说明与维护 / 回滚步骤见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)。
 
