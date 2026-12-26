@@ -17,6 +17,7 @@ import urllib.request
 from collections import defaultdict, deque
 
 from . import content as C
+from . import db
 
 SUGGESTION_LABELS = [s["label"] for s in C.SUGGESTED_QUESTIONS]
 AUTO_SUGGESTIONS = [s["label"] for s in C.SUGGESTED_QUESTIONS]
@@ -1400,7 +1401,8 @@ class QAService:
             return 0
 
     def _llm_used_today(self, conn) -> int:
-        today = time.strftime("%Y-%m-%d")
+        # 与 qa_logs.created_at 使用同一北京时间口径，否则云端 UTC 会在 0–8 点误判额度。
+        today = db.today_str()
         row = conn.execute(
             "SELECT COUNT(*) AS c FROM qa_logs WHERE substr(created_at,1,10)=? AND source IN ('deepseek','hybrid')",
             (today,),

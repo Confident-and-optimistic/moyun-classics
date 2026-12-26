@@ -8,7 +8,7 @@ import re
 import secrets
 import sqlite3
 from collections import Counter, defaultdict, deque
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from urllib.parse import unquote
 
 from . import content as C
@@ -528,7 +528,8 @@ class Api:
     def _dashboard(self, conn, token):
         self._require_user(conn, token)
         stats = self._stats(conn)
-        today = date.today()
+        # 统一用数据层定义的北京时间，避免云主机（UTC）与本地时间不一致。
+        today = db.now_dt().date()
         days = [today - timedelta(days=i) for i in range(6, -1, -1)]
         login_daily = {r["d"]: r["c"] for r in conn.execute("SELECT substr(created_at,1,10) d, COUNT(*) c FROM login_logs WHERE success=1 GROUP BY d")}
         qa_daily = {r["d"]: r["c"] for r in conn.execute("SELECT substr(created_at,1,10) d, COUNT(*) c FROM qa_logs GROUP BY d")}

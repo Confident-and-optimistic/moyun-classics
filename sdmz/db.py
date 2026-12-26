@@ -15,7 +15,7 @@ import random
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +24,9 @@ DEFAULT_DB_PATH = DATA_DIR / "sdmz.db"
 DB_PATH = Path(os.environ.get("SDMZ_DB_PATH", str(DEFAULT_DB_PATH)))
 TRIPLE_DIR = DATA_DIR / "triples"
 PBKDF2_ROUNDS = 120_000
+# 业务时间统一按北京时间记录（UTC+8，无夏令时）。云主机通常为 UTC，
+# 若直接用 datetime.now()，数据大屏与“几分钟前”会在云端偏差 8 小时。
+CN_TZ = timezone(timedelta(hours=8))
 
 BOOKS_KEY_ORDER = ["hongloumeng", "sanguoyanyi", "shuihuzhuan", "xiyouji"]
 
@@ -38,7 +41,8 @@ def configure_db(path: str | Path | None = None) -> None:
 
 
 def now_dt() -> datetime:
-    return datetime.now()
+    """返回北京时间（naive，精确到秒），与本地 SQLite 中已有的时间字符串格式一致。"""
+    return datetime.now(CN_TZ).replace(tzinfo=None)
 
 
 def now_str() -> str:
