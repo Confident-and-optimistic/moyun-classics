@@ -2,13 +2,15 @@
 
 > 以图谱见人物，以问答入经典。
 
-依据《四大名著分析平台系统开发说明》复现的可运行平台：以真实人物关系图谱为骨架，将 **智能问答、知识图谱、人物词云、数据大屏、知识管理、用户管理、个人中心** 收进同一套古风数字人文界面。后端仅使用 **Python 标准库**，数据落在 **SQLite**，无需安装 Neo4j、MySQL、Node.js 或任何第三方 Python 包。既可本地一键运行，也已支持通过 **Render** 部署到公网（电脑、手机浏览器均可访问）。
+依据《四大名著分析平台系统开发说明》复现的可运行平台：以真实人物关系图谱为骨架，将 **智能问答、知识图谱、人物词云、数据大屏、知识管理、用户管理、个人中心** 收进同一套古风数字人文界面。后端仅使用 **Python 标准库**，数据落在 **SQLite**，无需安装 Neo4j、MySQL、Node.js 或任何第三方 Python 包。既可本地一键运行，也已通过 **Render** 部署上线：**<https://moyun-classics.onrender.com>**（电脑、手机浏览器均可访问）。
 
 ![墨韵 · 首页](docs/screenshots/02-home.png)
 
-| 真实图谱数据 | 演示账号 | 界面 |
+| 真实图谱数据 | 本机演示账号 | 界面 |
 | --- | --- | --- |
-| 原始三元组 794 条 → 去重后 **791 条关系** / **398 位人物** | 管理员 `admin / Admin@123456` · 读者 `demo / Demo@123456` | 1440 宽桌面端 + 390 宽手机端，共 26 张实机截图 |
+| 原始三元组 794 条 → 去重后 **791 条关系** / **398 位人物** | 管理员 `admin / Admin@123456` · 读者 `demo / Demo@123456` | 本机 26 张 + 公网 10 张实机截图；1440 宽桌面端 + 390 宽手机端 |
+
+> **公网版**：<https://moyun-classics.onrender.com> · 读者体验 `demo / Demo@123456` · 管理员 `admin` 使用部署时单独设置的云端密码（**不是**本机默认密码；交付时单独告知，并保存在本机 `run/cloud_admin_password.txt`）。公网部署验收 **25 / 25**、真实浏览器验收 **12 / 12**，详见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)。
 
 ---
 
@@ -45,16 +47,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 ---
 
-## 云端部署（Render）
+## 公网部署（Render）· 已上线
 
-> 公网体验地址与管理员密码只随部署交付单独告知，不写入仓库；**读者体验账号 `demo / Demo@123456`** 可公开使用。仓库：[`Confident-and-optimistic/moyun-classics`](https://github.com/Confident-and-optimistic/moyun-classics)。
+> **公网地址**：<https://moyun-classics.onrender.com>（电脑、手机浏览器均可访问）
+>
+> **当前状态**：Live · 2026-12-26 20:09 北京时间 · 应用提交 `559e6df` · 部署验收 **25 / 25**、真实浏览器验收 **12 / 12**
+>
+> **仓库**：[`Confident-and-optimistic/moyun-classics`](https://github.com/Confident-and-optimistic/moyun-classics)（public）
+>
+> **Render**：Service `moyun-classics`（`srv-dcnqpt4ipgvc73ddsqeg`）· Blueprint `exs-dcnqpnkipgvc73ddsdp0` · Singapore · Free
 
-项目自带 [`render.yaml`](render.yaml) Blueprint，Render 会读取仓库根目录的配置并自动构建、启动：
+**公网账号**：读者体验 `demo / Demo@123456`（公开可用）；管理员 `admin` 的密码为 24 位随机云端密码（**不是**本机默认 `Admin@123456`，该默认密码在公网实测返回 HTTP 401），通过 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，交付时单独告知，并保存在本机 `run/cloud_admin_password.txt`（`run/` 已被 `.gitignore` 排除，不在仓库内）。
 
-- **运行形态**：Python 3.12，`python run.py` 监听 `0.0.0.0:$PORT`；健康检查 `/api/health`。
+项目自带 [`render.yaml`](render.yaml) Blueprint，Render 会读取仓库根目录的配置并自动构建、启动；当前线上即按此部署。完整时间线、密钥说明与维护 / 回滚步骤见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)。
+
+- **运行形态**：Python 3.12.6，`python run.py` 监听 `0.0.0.0:$PORT`；健康检查 `/api/health`；首次构建约 39 秒，之后每次推送 `main` 自动部署。
 - **构建命令**：`pip install -r requirements.txt`（仅注释，无第三方依赖）；`requirements.txt` / `Procfile` 同时兼容其他 PaaS。
-- **首次启动**：自动在实例磁盘创建 SQLite 数据库并导入 398 位人物、791 条关系与 41 个虚构读者账号；无需预先上传数据库。
+- **首次启动**：自动在实例磁盘创建 SQLite 数据库并导入 398 位人物、791 条关系与 41 个虚构读者账号；无需预先上传数据库。当前线上为干净种子 + 验收真实写入的 2 条演示问答（大屏“最近提问”可见）。
 - **云端管理员密码**：通过 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，**不会使用本地默认密码**；`scripts/start.ps1` 仍保留本地默认密码，互不影响。`MOYUN_DEMO_PASSWORD` 可覆盖演示用户密码（未设时默认 `Demo@123456`）。
+- **云端 DeepSeek**：Render Secret `DEEPSEEK_API_KEY` 已配置并实测（公网开放问题返回 `source=deepseek`、真实 Markdown 长答）；全站每日上限由 `MOYUN_LLM_DAILY_LIMIT=50` 控制，超限自动回退本地知识库并提示。Key 不写入仓库、数据库、日志或页面。
+- **业务时区**：Render 容器为 UTC，代码固定按北京时间（UTC+8）写入 / 展示时间；修复后公网 `/api/health` 与北京时间偏差 2 秒，大屏“最近提问”显示“刚刚”。
 
 | 环境变量 | 是否必需 | 说明 |
 | --- | --- | --- |
@@ -64,14 +76,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 | `MOYUN_LLM_DAILY_LIMIT` | 建议 | 全站每日 DeepSeek 增强次数上限；`render.yaml` 示例为 50；`0` 或留空表示不限 |
 | `HOST` / `PORT` | 平台注入 | `render.yaml` 设置 `HOST=0.0.0.0`；Render 自动注入 `PORT`；本地默认仍为 `127.0.0.1:8000` |
 
-**部署步骤（Blueprint 一键方式）**
+**部署步骤（Blueprint 一键方式，本次已按此上线）**
 
-1. 打开 <https://dashboard.render.com>，用 GitHub 账号登录（本仓库所有者为 `Confident-and-optimistic`）。
-2. **New + → Blueprint**，选择本仓库；Render 识别 `render.yaml`。
-3. 按提示填写 `DEEPSEEK_API_KEY` 与 `MOYUN_ADMIN_PASSWORD`（可另设 `MOYUN_LLM_DAILY_LIMIT`）；确认创建。
-4. 等待构建 / 健康检查完成，访问分配的 `https://<service>.onrender.com` 地址即可；手机浏览器同样可用。
+1. 打开 <https://dashboard.render.com>，用 GitHub 账号登录（本仓库所有者为 `Confident-and-optimistic`，已连接 Render）。
+2. **New + → Blueprint**，选择 `Confident-and-optimistic/moyun-classics`；Blueprint Name 填 `moyun-classics`，分支 `main`，Render 自动识别 `render.yaml`。
+3. 按提示填写 `DEEPSEEK_API_KEY` 与 `MOYUN_ADMIN_PASSWORD`（可另设 `MOYUN_LLM_DAILY_LIMIT`）；点击 **Deploy Blueprint**。
+4. 等待构建 / 健康检查完成（本次 38.8 秒）；访问 `https://moyun-classics.onrender.com` 即可，手机浏览器同样可用。
 
-**免费套餐的重要行为**：Render Free 实例 **15 分钟无请求会休眠**，下一次访问冷启动约需数十秒；**实例磁盘是临时的**，重新部署、重启或休眠重建后 SQLite 会回到首次 seed 状态（问答记录、注册用户、后台改动会重置；图谱与演示账号始终完整）。如需长期保存用户与手记，可升级带 Persistent Disk 的实例、改用带持久磁盘的 PythonAnywhere 等托管，或自行挂载外部数据库。公网账号请勿填写真实身份证号、手机号等敏感信息（资料页字段均为本地演示字段）。
+**免费套餐的重要行为**：Render Free 实例 **15 分钟无请求会休眠**，下一次访问冷启动约需 30–60 秒；**实例磁盘是临时的**，重新部署、重启或休眠重建后 SQLite 会回到首次 seed 状态（问答记录、注册用户、后台改动会重置；图谱与演示账号始终完整）。如需长期保存用户与手记，可升级带 Persistent Disk 的实例、改用带持久磁盘的 PythonAnywhere 等托管，或自行挂载外部数据库。公网账号请勿填写真实身份证号、手机号等敏感信息（资料页字段均为本地演示字段）。**请勿把公网管理员密码写入 README、Issue 或公开截图；如需重置管理员密码或轮换 Key，见 `docs/DEPLOYMENT.md` §6。**
 
 ---
 
@@ -123,6 +135,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 | ![个人资料](docs/screenshots/14-profile.png) | ![问答手记](docs/screenshots/15-profile-history.png) |
 
 手机端截图：`mobile-01-login.png` … `mobile-10-profile.png`（390×844，2× 像素密度），包括问答、聚焦图谱、词云、大屏、后台与个人中心。
+
+### 公网实机截图（Render 线上）
+
+公网版（<https://moyun-classics.onrender.com>）已用真实浏览器（Chrome headless，经本机代理访问公网域名）验收并截图；完整 10 张在 [`docs/screenshots/cloud/`](docs/screenshots/cloud/)。
+
+| 公网 · DeepSeek 增强问答 | 公网 · 数据大屏（北京时间 20:10） |
+| --- | --- |
+| ![公网 DeepSeek 问答](docs/screenshots/cloud/03-qa-deepseek.png) | ![公网数据大屏](docs/screenshots/cloud/06-dashboard.png) |
+
+| 公网 · 全库知识图谱 | 公网 · 四书词云 |
+| --- | --- |
+| ![公网图谱](docs/screenshots/cloud/04-graph.png) | ![公网词云](docs/screenshots/cloud/05-wordcloud.png) |
+
+其余：`01-login.png`、`02-home.png`、`07-mobile-login.png` … `10-mobile-dashboard.png`（手机 390 宽）。
 
 ---
 
@@ -180,16 +206,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 ## 验证情况
 
-在交付前于本机完成以下回归（详见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) 的“验证记录”，结果日志位于 `run/`）：
+在交付前完成本机与公网两套回归（详见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) 的“验证记录”，结果日志位于 `run/`，公网部署细节见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)）：
 
-- **API 冒烟与权限回归**：54 / 54 通过（`scripts/api_smoke.py`，隔离数据库 + 独立端口）。
+- **API 冒烟与权限回归**：54 / 54 通过（`scripts/api_smoke.py`，隔离数据库 + 独立端口；时区修复后已重跑）。
 - **浏览器交互回归**：58 / 58 通过（`scripts/browser_interactions.js`，真实 Chrome）：登录、首页、问答、图谱搜索 / 图例 / 深度 / 点击节点侧栏 / 聚焦、词云权重与点词、大屏、后台增删改查与权限、个人中心改密 / 历史等。
 - **杂项与移动端回归**：24 / 24 通过（`scripts/browser_misc.js`）：注册、普通用户权限、退出登录、移动端 10 个页面无横向溢出、抽屉导航、移动端问答与图谱等。
 - **问答抽查**：58 个典型问法（`scripts/qa_smoke.py`）覆盖关系直查 / 反向 / 多跳 / 路径 / 人物档案 / 比较 / 书目 / FAQ；长幼回退、并列问法、排行与四书总览等重点问题在修复后均已复测。
 - **最终截图脚本**：`scripts/capture_screenshots.js` 重新生成 26 张截图，控制台 / 页面 / 网络报错均为 0（`run/capture.out.txt`）。
 - **启动器**：`start.ps1` 在 8021 端口、Python 3.8 回退、`启动墨韵.bat` 复用已运行实例三条路径均实测通过。
-- **DeepSeek 增强**：已在本机用户级环境变量中配置 `DEEPSEEK_API_KEY`（Key 不写入项目）。开放问题“为什么经典作品总能跨越时代打动读者？”经 HTTP 与真实浏览器两条路径实测，均返回 `source=deepseek`、`intent=deepseek`，前端显示“大模型回答 / DeepSeek 大模型”；`scripts/start.ps1` 从用户级环境变量自动载入 Key 也在隔离端口实测通过。证据：`run/deepseek_live.out.txt`、`run/deepseek_ui.out.txt`。
-- **云部署模式回归**：`scripts/cloud_smoke.py` **17 / 17 通过** —— 环境变量覆盖管理员 / 演示密码、本地默认密码在云端失效、`HOST`/`PORT` 注入、`MOYUN_LLM_DAILY_LIMIT` 限额回退、启动日志不打印密码与 Key、云端新库自动 seed。证据：`run/cloud_smoke.out.txt`。
+- **DeepSeek 增强**：已在本机用户级环境变量中配置 `DEEPSEEK_API_KEY`（Key 不写入项目）。开放问题“为什么经典作品总能跨越时代打动读者？”经 HTTP 与真实浏览器两条路径实测，均返回 `source=deepseek`、`intent=deepseek`，前端显示“大模型回答 / DeepSeek 大模型”；`scripts/start.ps1` 从用户级环境变量自动载入 Key 也在隔离端口实测通过。证据：`run/deepseek_live.out.txt`、`run/deepseek_ui.out.txt`。**公网 Render 环境同样通过 Secret 注入并实测**（见下方公网验收）。
+- **云部署模式回归**：`scripts/cloud_smoke.py` **17 / 17 通过**（时区修复后重跑）—— 环境变量覆盖管理员 / 演示密码、本地默认密码在云端失效、`HOST`/`PORT` 注入、`MOYUN_LLM_DAILY_LIMIT` 限额回退、启动日志不打印密码与 Key、云端新库自动 seed。证据：`run/cloud_smoke.out.txt`。
+- **公网 HTTP / API 验收**：**25 / 25 通过**（`scripts/deploy_verify.py`，目标 `https://moyun-classics.onrender.com`，经本机代理）：健康检查与北京时间（偏差 2 秒）、首页与静态资源（app.css 91657 B、app.js 5476 B）、794 / 398 / 791 / 41、默认管理员密码 401、云端管理员 / demo 登录、权限 403 / 401、本地问答含贾政、DeepSeek 增强（`source=deepseek`，answer_len=1135，5.77 秒）、图谱 25 / 56 与 398 / 791、词云四图、数据大屏（regions=8 / jobs=7 / role_heat=14）、历史等。证据：`run/deploy.out.txt`。
+- **公网真实浏览器验收**：**12 / 12 通过**，控制台 / 页面异常 / 失败请求 0（`scripts/cloud_browser_check.js`，Chrome headless，桌面 1440×1000 + 手机 390×844）：公网登录、DeepSeek 回答渲染、四书全图 398 / 791、词云 4 张 canvas、大屏 4 指标 + 5 张 canvas、手机问答含贾政且无横向溢出。证据：`run/cloud_browser.out.txt`、[`docs/screenshots/cloud/`](docs/screenshots/cloud/)。
+- **公网时区修复**：Render 容器 UTC 导致大屏“更新于 12:06 / 8 小时前”；固定业务时区为北京时间（`db.now_dt()` / `db.today_str()`）并重部署后，`/api/health` 与北京时间偏差 2 秒，大屏显示“更新于 20:10”“最近提问 … 刚刚”（`docs/screenshots/cloud/06-dashboard.png`）。
 
 > 这些自动化脚本依赖本机已安装的 `playwright-core` + Chrome（仅开发验证用，不是平台运行依赖）；普通使用只需要 Python 3.8+ 和浏览器。
 
@@ -208,7 +237,7 @@ sdmz-platform/
 ├─ data/
 │  ├─ triples/               # 四书真实三元组（hongloumeng / sanguoyanyi / shuihuzhuan / xiyouji）
 │  ├─ seed_metrics.json      # 历史 QA 聚合得到的作品热度 / 角色需求种子
-│  └─ sdmz.db                # SQLite 数据库（首启自动生成；当前为干净种子）
+│  └─ sdmz.db                # SQLite 数据库（首启自动生成；本机保留实际使用记录；不入库）
 ├─ sdmz/
 │  ├─ db.py                  # 建库、种子数据、口令哈希、会话 / 登录 / 问答记录
 │  ├─ content.py             # 四书元数据、60 位人物档案、12 篇 FAQ、关系同义组与逆关系
@@ -224,6 +253,8 @@ sdmz-platform/
 ├─ scripts/
 │  ├─ start.ps1              # 启动器（Windows PowerShell 5.1 兼容）
 │  ├─ cloud_smoke.py         # 17 项云部署模式回归（密码 env / 端口 / LLM 限额）
+│  ├─ deploy_verify.py       # 25 项公网 HTTP / API 验收（目标 onrender.com）
+│  ├─ cloud_browser_check.js # 12 项公网真实浏览器验收（桌面 + 手机，10 张截图）
 │  ├─ api_smoke.py           # 54 项 API 回归
 │  ├─ browser_interactions.js# 58 项浏览器交互回归
 │  ├─ browser_misc.js        # 24 项注册 / 权限 / 移动端回归
@@ -232,7 +263,8 @@ sdmz-platform/
 │  └─ prepare_assets.py / extract_legacy_metrics.py / summarize_graph.py 等数据准备脚本
 ├─ docs/
 │  ├─ ARCHITECTURE.md        # 架构、数据模型、API、问答引擎、验证记录、边界
-│  └─ screenshots/           # 26 张实机截图（桌面 16 + 手机 10）
+│  ├─ DEPLOYMENT.md          # 公网部署、Secrets、验收证据、免费层行为与维护 / 回滚
+│  └─ screenshots/           # 26 张本机实机截图 + cloud/ 10 张公网实机截图
 ├─ run/                      # 测试输出、启动日志（运行时目录）
 └─ tests/                    # 预留
 ```
@@ -245,7 +277,7 @@ sdmz-platform/
 
 - **为什么不用原来的 Django + Neo4j + MySQL + Vue？** 原项目需要同时运行 MySQL、Neo4j、Django 与 Vue 构建链，且电脑上缺少这些服务、所需版本较老（Node 16 / Python 3.8 / Neo4j 3.5）、原前端界面也与说明文档中的截图不一致。本平台用 Python 标准库重写后端与图查询，用 SQLite 落库，前端改为零构建的原生 SPA + ECharts，既保留真实数据与全部核心功能，又做到“双击即用、离线可演示”。详见架构文档。
 - **权限模型**：Bearer 会话令牌（`secrets.token_urlsafe(32)` 生成，存于 `auth_sessions` 表，7 天过期），前端保存在 `localStorage`；管理员接口全部服务端鉴权；管理员不能停用 / 降级自己，系统至少保留一名启用管理员；停用用户会吊销会话；改密保留当前会话、吊销其他会话。
-- **安全提醒**：本项目定位为**本地演示 / 课程作品**。本地默认只监听 `127.0.0.1`；公网部署时由 Render 提供 HTTPS 反代，管理员初始密码由 Secret `MOYUN_ADMIN_PASSWORD` 注入且不会打印到日志，DeepSeek 调用有全站每日上限。但它仍未实现注册 / 登录限流、验证码、邮件 / 短信找回、CSP、HttpOnly Cookie 与自动备份；请不要把它当作承载敏感个人信息的生产系统，公网体验请使用演示数据。
+- **安全提醒**：本项目定位为**本地演示 / 课程作品**。本地默认只监听 `127.0.0.1`；公网部署时由 Render 提供 HTTPS 反代，管理员初始密码由 Secret `MOYUN_ADMIN_PASSWORD` 注入且不会打印到日志（默认管理员密码在公网 401），DeepSeek 调用有全站每日上限。但它仍未实现注册 / 登录限流、验证码、邮件 / 短信找回、CSP、HttpOnly Cookie 与自动备份；请不要把它当作承载敏感个人信息的生产系统，公网体验请使用演示数据。完整的安全边界与凭据轮换见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) §4 / §6。
 - **网络与隐私**：默认零外部请求、零上传。只有显式配置 `DEEPSEEK_API_KEY` 时，本地没有答案的问题才会把脱敏后的提问与本地上下文发往所配置的模型服务；配置说明见上文。书封 / 古画来自原项目素材，仅作课程展示用途。
 - **浏览器建议**：Chrome / Edge 桌面版最新版；小屏手机端已适配，但 398 人的全图在手机上建议用单书 / 聚焦模式阅读。
 

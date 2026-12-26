@@ -46,9 +46,11 @@ sdmz/server.py  ThreadingHTTPServer
 
 ### 2.1 云端部署形态（Render）
 
+- **线上状态（2026-12-26 20:09 北京时间）**：<https://moyun-classics.onrender.com> 已 Live（提交 `559e6df`）；Render 服务 `moyun-classics`（`srv-dcnqpt4ipgvc73ddsqeg`），Blueprint `exs-dcnqpnkipgvc73ddsdp0`，Singapore / Free。公网 API 验收 **25 / 25**、公网真实浏览器验收 **12 / 12**；详见 [`DEPLOYMENT.md`](DEPLOYMENT.md) 与 `run/deploy.out.txt`、`run/cloud_browser.out.txt`。
 - 仓库：`https://github.com/Confident-and-optimistic/moyun-classics`；Blueprint：`render.yaml`（`runtime: python`、`plan: free`、`region: singapore`、`buildCommand: pip install -r requirements.txt`、`startCommand: python run.py`、`healthCheckPath: /api/health`）。
 - 运行时适配：`server.main()` 的 `--host` / `--port` 默认值读取 `MOYUN_HOST`/`HOST`、`MOYUN_PORT`/`PORT`（CLI 参数仍可覆盖），托管平台注入 `PORT` 后即监听 `0.0.0.0:$PORT`；本地无这些变量时仍是 `127.0.0.1:8000`。
 - 云端初始化：`db._seed_users` 在首次建库时用 `MOYUN_ADMIN_PASSWORD` / `MOYUN_DEMO_PASSWORD` 覆盖初始密码（8–72 位；不设置则仍为本地默认 `Admin@123456` / `Demo@123456`）。数据库只保存 PBKDF2 哈希；已有数据库不会因修改环境变量而改密。
+- **云端时区修复**：Render 容器系统时区为 UTC。`db.now_dt()` 固定使用 `datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)`（`CN_TZ = UTC+8`，保持与本地 SQLite 一致的 naive 时间字符串）；`api._dashboard` 的“今天”用 `db.now_dt().date()`，`qa._llm_used_today()` 用 `db.today_str()`（与 `qa_logs` 的北京时间口径一致，避免 UTC 0–8 点误判每日额度）。修复后公网 `/api/health` 与北京时间偏差 2 秒，大屏“最近提问”显示“刚刚”。详见 `DEPLOYMENT.md` §3。
 - 启动日志不再输出任何密码；云端若检测到 `RENDER` 且未设置 `MOYUN_ADMIN_PASSWORD`，会打印警告（仍建议必须配置）。启动横幅只显示 DeepSeek 是否启用及每日上限。
 - 公网成本保护：`MOYUN_LLM_DAILY_LIMIT` 读取 `qa_logs` 中当天 `source='deepseek'` 的成功次数；达到上限后 `_try_llm` 直接返回 `None`，并把“今日额度已用完，本次由本地知识库作答”的提示追加在本地兜底答案后。并发下可能略微超过上限（非原子计数），对课程演示足够。
 - 数据持久性：Render Free 无 Persistent Disk；休眠 / 重启 / 重新部署后实例文件系统重建，SQLite 回到首次 seed 状态；免费实例 15 分钟无流量会休眠，冷启动约数十秒。长期数据需升级带持久磁盘的实例或更换托管。
@@ -202,15 +204,17 @@ SQLite 开启 `PRAGMA foreign_keys = ON`，主要表：
 
 | 脚本 | 结果 | 覆盖重点 | 日志 |
 | --- | --- | --- | --- |
-| `scripts/api_smoke.py` | **54 / 54 通过** | 健康检查；未登录 401；错误密码；管理员 / 普通用户登录；角色 403；首页 / 图书 / 大屏 / 图谱 / 词云 / 问答 / 历史；管理员节点与关系 CRUD 校验；用户角色 / 启停保护；注册；资料与头像校验；改密吊销其他会话、保留当前会话；退出登录 | `run/api_smoke.out.txt` |
+| `scripts/api_smoke.py` | **54 / 54 通过**（时区修复后重跑） | 健康检查；未登录 401；错误密码；管理员 / 普通用户登录；角色 403；首页 / 图书 / 大屏 / 图谱 / 词云 / 问答 / 历史；管理员节点与关系 CRUD 校验；用户角色 / 启停保护；注册；资料与头像校验；改密吊销其他会话、保留当前会话；退出登录 | `run/api_smoke.out.txt` |
 | `scripts/browser_interactions.js` | **58 / 58 通过**（console / pageerror / requestfailed 0） | 登录；首页轮播、书卡弹窗、推荐问题；问答自动作答、追问、侧栏历史；图谱全图 / 图例、单书、搜索聚焦、二阶、点击节点侧栏、点关系人物、以 TA 为中心、重置；词云三权重 / 点词 / chip / 探索；大屏；后台检索 / 编辑禁用 / 新增→删除节点 / 关系新增预览 / 关系检索编辑 / 用户角色取消回滚；个人中心历史展开 / 改密校验 / 资料 11 字段保存 | `run/interactions.out.txt` |
 | `scripts/browser_misc.js` | **24 / 24 通过** | 注册协议拦截与自动登录；普通用户无后台入口、访问被拒；退出登录清 token；demo 演示登录；管理员表单登录；390×844 移动端 10 个页面无横向溢出、汉堡导航、移动端问答 / 图谱 / 词云 / 大屏 / 后台表格内滚动 / 个人中心 | `run/misc.out.txt` |
 | `scripts/capture_screenshots.js` | 26 张截图生成；问题 0 | 桌面 1440×1000 全流程 + 手机 390×844；截图前等待动画与清除 toast | `run/capture.out.txt` |
 | Python 3.8 启动验证 | 通过 | `Python38\python.exe` 独立 DB / 8022 端口：`/api/health` 正常、`/api/home` 返回 `books=4 nodes=398 relations=791` | 手工记录（临时库已清） |
 | 启动器 | 通过 | `start.ps1 -Port 8021 -NoBrowser` 正常起服务；`启动墨韵.bat` 在 8000 已运行时复用并退出 0；空闲端口自动选择逻辑 | 手工记录 |
 | DeepSeek 增强 | 通过 | 本机用户级 `DEEPSEEK_API_KEY` 已配置；开放问题“为什么经典作品总能跨越时代打动读者？”经 HTTP 与真实浏览器返回 `source=deepseek`、`intent=deepseek`；`start.ps1` 自动载入用户级 Key 在隔离端口 8021 实测通过（Key 不写入项目） | `run/deepseek_live.out.txt`、`run/deepseek_ui.out.txt`、`run/deepseek_ui.png` |
-| `scripts/cloud_smoke.py` | **17 / 17 通过** | 进程内：`MOYUN_ADMIN_PASSWORD` / `MOYUN_DEMO_PASSWORD` 覆盖初始密码、默认密码失效、`MOYUN_LLM_DAILY_LIMIT=1` 达上限后回退本地并追加提示；子进程：`HOST`/`PORT` 注入、`/api/health`、管理员 / 演示登录、首页与本地问答、启动日志不泄露密码与 Key、云端新库自动 seed | `run/cloud_smoke.out.txt` |
-| 公网部署（Render） | 通过 | 见 `docs/DEPLOYMENT.md` 与 `run/deploy.out.txt`：HTTPS 首页、登录（管理员 cloud 密码 / demo）、问答、图谱、词云、大屏、手机视口、DeepSeek 增强与限额 | `run/deploy.out.txt`、`run/deploy_*.png` |
+| `scripts/cloud_smoke.py` | **17 / 17 通过**（时区修复后重跑） | 进程内：`MOYUN_ADMIN_PASSWORD` / `MOYUN_DEMO_PASSWORD` 覆盖初始密码、默认密码失效、`MOYUN_LLM_DAILY_LIMIT=1` 达上限后回退本地并追加提示；子进程：`HOST`/`PORT` 注入、`/api/health`、管理员 / 演示登录、首页与本地问答、启动日志不泄露密码与 Key、云端新库自动 seed | `run/cloud_smoke.out.txt` |
+| `scripts/deploy_verify.py`（公网） | **25 / 25 通过** | 目标 `https://moyun-classics.onrender.com`：健康检查与北京时间（偏差 2 秒）、首页与静态资源、794 / 398 / 791 / 41、默认管理员密码 401、云端管理员 / demo 登录、权限 403 / 401、本地问答含贾政、DeepSeek 增强（`source=deepseek`，answer_len=1135，5.77 秒）、图谱 25 / 56 与 398 / 791、词云四图 100 / 100 / 100 / 33、数据大屏、历史 | `run/deploy.out.txt` |
+| `scripts/cloud_browser_check.js`（公网） | **12 / 12 通过**，异常 0 | Chrome headless 经代理访问公网：登录（云端管理员密码）、DeepSeek 回答渲染、全库图谱 398 / 791、词云 4 canvas、大屏 4 指标 + 5 canvas、手机 390 宽登录 / 首页 / 问答 / 大屏无横向溢出、手机问答含贾政 | `run/cloud_browser.out.txt`、`docs/screenshots/cloud/` |
+| 云端时区（Render） | 通过 | 修复前 UTC 导致大屏显示 12:06 / “8 小时前”；修复后 health 偏差 2 秒、大屏“更新于 20:10”、最近提问“刚刚” | `run/redeploy_poll.out.txt`、`docs/screenshots/cloud/06-dashboard.png` |
 
 测试注意事项：
 - 浏览器回归会真实修改 / 注册测试数据并写入问答日志。请先备份或使用干净的 `data/sdmz.db`，测完可 `python -m sdmz.db --reset` 恢复种子。
@@ -223,6 +227,7 @@ SQLite 开启 `PRAGMA foreign_keys = ON`，主要表：
 
 - 桌面 1440×1000：登录、首页、图书详情、问答空态 / 回答、图谱全图 / 聚焦 / 侧栏 / 二阶、词云、大屏、后台三 tab、个人中心资料 / 手记，均已逐张查看最终截图；无横向溢出、无遮挡关键操作的情况。
 - 移动 390×844：首屏、抽屉导航、问答（空态 / 回答）、聚焦图谱、词云、大屏、后台、个人中心逐张查看；修复了问答头部换行、后台 tab 折行、图谱节点出屏、词云副标题孤字换行等问题后重拍。
+- 公网线上：桌面登录、DeepSeek 回答、全图、词云、大屏与手机登录 / 首页 / 问答 / 大屏共 10 张截图已查看；时区修复后大屏时间与“刚刚”正确，DeepSeek 徽标与正文渲染正常。公网截图在 `docs/screenshots/cloud/`。
 - 视觉回归中特别处理了 `.page` 进入动画（0.38s）与 modal 动画（0.28s）造成的截图泛白、toast 残留：最终脚本在截图前清除 toast / 等待动画结束。
 
 ## 8. 已知边界与后续可做
@@ -235,14 +240,14 @@ SQLite 开启 `PRAGMA foreign_keys = ON`，主要表：
 6. **浏览器兼容**：面向现代 Chrome / Edge（ES2017+、CSS grid、Canvas、CSS custom properties）；未在现代 Firefox / Safari 上做专项测试；IE 不支持。
 7. **并发规模**：`ThreadingHTTPServer` + SQLite，适合班级 / 课程演示的小规模并发（几十人以内）；高并发或大数据集应换 WSGI/ASGI + 连接池，图算法换专业图库。
 8. **原项目 PII 未迁移**，所以 41 位用户中的 `reader01–39` 不能登录；它们只承担统计口径与“用户管理”演示数据。需要更多可登录用户请自行注册（注册后会计入统计）。
-9. **Render 免费实例的数据持久性有限**：15 分钟无流量会休眠，实例磁盘为临时磁盘；休眠重建 / 重新部署后 SQLite 回到种子数据（图谱与演示账号保留，注册用户 / 问答手记 / 后台修改丢失）。需要持久化请升级 Persistent Disk 或迁移到带持久存储的托管。
+9. **Render 免费实例的数据持久性有限**：15 分钟无流量会休眠（冷启动约 30–60 秒），实例磁盘为临时磁盘；休眠重建 / 重新部署后 SQLite 回到种子数据（图谱与演示账号保留，注册用户 / 问答手记 / 后台修改丢失）。需要持久化请升级 Persistent Disk 或迁移到带持久存储的托管；公网行为、回滚与轮换见 [`DEPLOYMENT.md`](DEPLOYMENT.md) §6。
 
 ## 9. 复现与后续维护入口
 
 - 数据准备：`scripts/prepare_assets.py`（压缩原素材）、`scripts/extract_legacy_metrics.py`（旧 SQL 聚合）、`scripts/summarize_graph.py` / `analyze_categories.py`（图谱统计与类别 / 逆关系覆盖校验）。
 - 问答检查：`python scripts/qa_smoke.py`；调试图谱邻接：`scripts/inspect_graph.py` / `inspect_edges.py`；统计：`inspect_stats.py`。
 - 启动器：`scripts/start.ps1`（纯 ASCII，兼容 Windows PowerShell 5.1）；`启动墨韵.bat` 只做代码页设置与调用。
-- 云部署：`render.yaml`、`scripts/cloud_smoke.py`、`docs/DEPLOYMENT.md`（公网入口、Secrets、验证记录、免费套餐边界与重部署流程）。
+- 云部署：`render.yaml`、`scripts/cloud_smoke.py`、`scripts/deploy_verify.py`、`scripts/cloud_browser_check.js`、`docs/DEPLOYMENT.md`（公网入口、Secrets、验证记录、免费套餐边界与重部署流程）、`docs/screenshots/cloud/`（10 张公网实机截图）。
 - 大屏口径由 `sdmz/api.py::_dashboard` 统一计算；改统计口径只需改这一处并同步 README / 本文件。
 
 *最后更新：2026-12-26（云部署版）*
