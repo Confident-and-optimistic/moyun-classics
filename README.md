@@ -43,7 +43,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 | 种子读者 | `reader01` … `reader38` | 不可登录 | 用于大屏地域 / 年龄 / 职业等读者画像统计（数据为虚构） |
 | 已停用读者 | `reader39` | 不可登录 | 用于演示管理员停用账号（status=0） |
 
-> 登录页提供“管理员 / 读者”演示账号一键进入；也可以注册自己的新账号。**41 个演示账号均为虚构**，没有复制原项目中的真实姓名、手机号、邮箱、住址或身份证信息。
+> 本机登录页提供“管理员 / 读者”演示账号一键进入；**公网登录页只保留读者 `demo` 一键体验**（管理员需输入独立云端密码，不展示本机默认密码）。也可以注册自己的新账号。**41 个演示账号均为虚构**，没有复制原项目中的真实姓名、手机号、邮箱、住址或身份证信息。
 
 ---
 
@@ -51,7 +51,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 > **公网地址**：<https://moyun-classics.onrender.com>（电脑、手机浏览器均可访问）
 >
-> **当前状态**：Live · 2026-12-26 20:09 北京时间 · 应用提交 `559e6df` · 部署验收 **25 / 25**、真实浏览器验收 **12 / 12**
+> **当前状态**：Live · 2026-12-26 20:20 北京时间 · 应用提交 `a2b6eff`（最新文档提交见 `main` HEAD）· 部署验收 **25 / 25**、真实浏览器验收 **12 / 12**
 >
 > **仓库**：[`Confident-and-optimistic/moyun-classics`](https://github.com/Confident-and-optimistic/moyun-classics)（public）
 >
@@ -66,7 +66,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 - **首次启动**：自动在实例磁盘创建 SQLite 数据库并导入 398 位人物、791 条关系与 41 个虚构读者账号；无需预先上传数据库。当前线上为干净种子 + 验收真实写入的 2 条演示问答（大屏“最近提问”可见）。
 - **云端管理员密码**：通过 Render Secret `MOYUN_ADMIN_PASSWORD` 注入，**不会使用本地默认密码**；`scripts/start.ps1` 仍保留本地默认密码，互不影响。`MOYUN_DEMO_PASSWORD` 可覆盖演示用户密码（未设时默认 `Demo@123456`）。
 - **云端 DeepSeek**：Render Secret `DEEPSEEK_API_KEY` 已配置并实测（公网开放问题返回 `source=deepseek`、真实 Markdown 长答）；全站每日上限由 `MOYUN_LLM_DAILY_LIMIT=50` 控制，超限自动回退本地知识库并提示。Key 不写入仓库、数据库、日志或页面。
-- **业务时区**：Render 容器为 UTC，代码固定按北京时间（UTC+8）写入 / 展示时间；修复后公网 `/api/health` 与北京时间偏差 2 秒，大屏“最近提问”显示“刚刚”。
+- **业务时区**：Render 容器为 UTC，代码固定按北京时间（UTC+8）写入 / 展示时间；修复后公网 `/api/health` 与北京时间偏差 1–2 秒，大屏“最近提问”显示“刚刚”。
 
 | 环境变量 | 是否必需 | 说明 |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 公网版（<https://moyun-classics.onrender.com>）已用真实浏览器（Chrome headless，经本机代理访问公网域名）验收并截图；完整 10 张在 [`docs/screenshots/cloud/`](docs/screenshots/cloud/)。
 
-| 公网 · DeepSeek 增强问答 | 公网 · 数据大屏（北京时间 20:10） |
+| 公网 · DeepSeek 增强问答 | 公网 · 数据大屏（北京时间） |
 | --- | --- |
 | ![公网 DeepSeek 问答](docs/screenshots/cloud/03-qa-deepseek.png) | ![公网数据大屏](docs/screenshots/cloud/06-dashboard.png) |
 
@@ -216,9 +216,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 - **启动器**：`start.ps1` 在 8021 端口、Python 3.8 回退、`启动墨韵.bat` 复用已运行实例三条路径均实测通过。
 - **DeepSeek 增强**：已在本机用户级环境变量中配置 `DEEPSEEK_API_KEY`（Key 不写入项目）。开放问题“为什么经典作品总能跨越时代打动读者？”经 HTTP 与真实浏览器两条路径实测，均返回 `source=deepseek`、`intent=deepseek`，前端显示“大模型回答 / DeepSeek 大模型”；`scripts/start.ps1` 从用户级环境变量自动载入 Key 也在隔离端口实测通过。证据：`run/deepseek_live.out.txt`、`run/deepseek_ui.out.txt`。**公网 Render 环境同样通过 Secret 注入并实测**（见下方公网验收）。
 - **云部署模式回归**：`scripts/cloud_smoke.py` **17 / 17 通过**（时区修复后重跑）—— 环境变量覆盖管理员 / 演示密码、本地默认密码在云端失效、`HOST`/`PORT` 注入、`MOYUN_LLM_DAILY_LIMIT` 限额回退、启动日志不打印密码与 Key、云端新库自动 seed。证据：`run/cloud_smoke.out.txt`。
-- **公网 HTTP / API 验收**：**25 / 25 通过**（`scripts/deploy_verify.py`，目标 `https://moyun-classics.onrender.com`，经本机代理）：健康检查与北京时间（偏差 2 秒）、首页与静态资源（app.css 91657 B、app.js 5476 B）、794 / 398 / 791 / 41、默认管理员密码 401、云端管理员 / demo 登录、权限 403 / 401、本地问答含贾政、DeepSeek 增强（`source=deepseek`，answer_len=1135，5.77 秒）、图谱 25 / 56 与 398 / 791、词云四图、数据大屏（regions=8 / jobs=7 / role_heat=14）、历史等。证据：`run/deploy.out.txt`。
-- **公网真实浏览器验收**：**12 / 12 通过**，控制台 / 页面异常 / 失败请求 0（`scripts/cloud_browser_check.js`，Chrome headless，桌面 1440×1000 + 手机 390×844）：公网登录、DeepSeek 回答渲染、四书全图 398 / 791、词云 4 张 canvas、大屏 4 指标 + 5 张 canvas、手机问答含贾政且无横向溢出。证据：`run/cloud_browser.out.txt`、[`docs/screenshots/cloud/`](docs/screenshots/cloud/)。
-- **公网时区修复**：Render 容器 UTC 导致大屏“更新于 12:06 / 8 小时前”；固定业务时区为北京时间（`db.now_dt()` / `db.today_str()`）并重部署后，`/api/health` 与北京时间偏差 2 秒，大屏显示“更新于 20:10”“最近提问 … 刚刚”（`docs/screenshots/cloud/06-dashboard.png`）。
+- **公网 HTTP / API 验收**：**25 / 25 通过**（`scripts/deploy_verify.py`，目标 `https://moyun-classics.onrender.com`，经本机代理）：健康检查与北京时间（偏差 1–2 秒）、首页与静态资源、794 / 398 / 791 / 41、默认管理员密码 401、云端管理员 / demo 登录、权限 403 / 401、本地问答含贾政、DeepSeek 增强（`source=deepseek`，长答约 1200 字、约 6 秒）、图谱 25 / 56 与 398 / 791、词云四图、数据大屏（regions=8 / jobs=7 / role_heat=14）、历史等（字数 / 耗时随模型生成略有波动，以 `run/deploy.out.txt` 为准）。证据：`run/deploy.out.txt`。
+- **公网真实浏览器验收**：**12 / 12 通过**，控制台 / 页面异常 / 失败请求 0（`scripts/cloud_browser_check.js`，Chrome headless，桌面 1440×1000 + 手机 390×844）：公网登录页只展示读者 `demo` 一键入口、不暴露本机默认管理员凭据；云端管理员表单登录、DeepSeek 回答渲染、四书全图 398 / 791、词云 4 张 canvas、大屏 4 指标 + 5 张 canvas、手机问答含贾政且无横向溢出。证据：`run/cloud_browser.out.txt`、[`docs/screenshots/cloud/`](docs/screenshots/cloud/)。
+- **公网时区修复**：Render 容器 UTC 导致大屏“更新于 12:06 / 8 小时前”；固定业务时区为北京时间（`db.now_dt()` / `db.today_str()`）并重部署后，`/api/health` 与北京时间偏差 1–2 秒，大屏显示北京时间、“最近提问”显示“刚刚”（`docs/screenshots/cloud/06-dashboard.png`）。
 
 > 这些自动化脚本依赖本机已安装的 `playwright-core` + Chrome（仅开发验证用，不是平台运行依赖）；普通使用只需要 Python 3.8+ 和浏览器。
 

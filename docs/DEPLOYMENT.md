@@ -1,6 +1,6 @@
 # 墨韵 · 公网部署与验收记录
 
-> 状态：**已上线**（Render Blueprint 自动部署 · 2026-12-26 20:09 北京时间最终版）
+> 状态：**已上线**（Render Blueprint 自动部署 · 2026-12-26 20:20 北京时间；应用提交 `a2b6eff`，最新文档提交见 `main` HEAD）
 > 公网地址：**<https://moyun-classics.onrender.com>**
 > 仓库：**<https://github.com/Confident-and-optimistic/moyun-classics>**
 
@@ -69,6 +69,7 @@
 6. **修复云端时区**：首轮公网数据大屏截图显示“更新于 12:06”“8 小时前”。原因是 Render 容器系统时区为 UTC，而 SQLite 写入的是 `datetime.now()` 的 naive 时间，前端按北京时间解析。随后提交 `559e6df`：`db.now_dt()` 固定为 UTC+8；`api._dashboard` 的 `today` 改用 `db.now_dt().date()`；`qa._llm_used_today()` 改用 `db.today_str()`，保证每日额度也按北京时间切换。
 7. **自动重部署**：推送到 `main` 后 Render 自动重新构建（Blueprint autoDeploy）。轮询 `/api/health`：20:09:20 起服务端返回 `2026-12-26 20:09:19`（与北京时间偏差 2 秒），新实例 Live；实例磁盘重置为干净种子库。
 8. **最终验收**：`scripts/deploy_verify.py` **25/25** 通过；`scripts/cloud_browser_check.js` **12/12** 通过，控制台 / 页面异常 / 失败请求 **0 条**；桌面 + 390 宽手机视口共 10 张公网截图生成。验收后清理了探针留下的两条管理员问答记录，再由浏览器验收写入 1 条 DeepSeek 问答与 1 条手机端本地问答作为线上演示数据（当前大屏“最近提问”可见）。
+9. **公网登录页凭据修复**：实际在联想浏览器打开公网登录页后发现，旧版沿用了本机的“管理员 · admin”一键按钮和 `Admin@123456` 提示；但云端管理员密码已被独立随机密码覆盖，点击该按钮会 401，且“本地演示环境 / 数据存储于本机”文案与云端不符。提交 `a2b6eff fix: hide default admin quick-login on public cloud login page`：`static/js/core.js` 的 `renderAuth` 按 `localhost / 127.0.0.1 / [::1] / file:` 判定本机；**公网登录页只渲染“读者 · demo”一键入口**与“云端演示环境 · HTTPS / 管理员密码由部署者单独保管”文案，本机登录页仍保留管理员、读者两个一键入口。`scripts/cloud_browser_check.js` 增加断言（同一项 12 项检查内）：公网登录页不得出现管理员一键按钮，也不得在说明中出现 `Admin@123456`。Render 自动重部署后（`run/redeploy_fix_poll.out.txt` 显示 20:20:15 起新实例生效），`cloud_browser_check.js` 再次 **12/12** 通过并刷新 10 张公网截图；`01-login.png`、`07-mobile-login.png` 已不再显示管理员一键入口或默认密码。
 
 ---
 
@@ -89,21 +90,21 @@
 
 ### 5.1 公网 HTTP / API 验收：25 / 25
 
-脚本：`scripts/deploy_verify.py`；原始输出：`run/deploy.out.txt`。运行于 2026-12-26 20:09，目标 `https://moyun-classics.onrender.com`（经本机代理访问公网）。摘要：
+脚本：`scripts/deploy_verify.py`；原始输出：`run/deploy.out.txt`（最近一次运行）。目标 `https://moyun-classics.onrender.com`（经本机代理访问公网）。摘要：
 
 | 类别 | 结果 |
 | --- | --- |
-| 健康检查、北京时间 | `HTTP 200`；`server=2026-12-26 20:09:28`，与北京时间偏差 2 秒 |
+| 健康检查、北京时间 | `HTTP 200`；`server` 时间为北京时间，偏差 1–2 秒 |
 | 首页与静态资源 | SPA 1674 字节；`app.css` 91657 字节；`app.js` 5476 字节；红楼封面 25254 字节；红楼横幅 464366 字节 |
 | 首页统计 | `triples=794 / nodes=398 / relations=791 / users=41`；四书卡片齐全 |
 | 凭据边界 | 默认 `admin / Admin@123456` → 401；云端管理员密码 → 200（role=admin）；`demo` → 200（role=user） |
 | 权限边界 | 管理员 `/api/admin/nodes` → 200（total=398）；普通读者访问 → 403；未登录 `/api/graph` → 401 |
-| 本地图谱问答 | “贾宝玉的父亲是谁？” → `source=local`、`intent=relation`，答案含 **贾政**，耗时 3.06 秒（含冷启动） |
-| DeepSeek 增强 | “为什么经典作品总能跨越时代打动读者？” → `source=deepseek`、`intent=deepseek`，answer_len=1135，耗时 5.77 秒；refs 含“DeepSeek 增强生成 · 基于本地知识库上下文”与“本地知识库 · 未命中” |
+| 本地图谱问答 | “贾宝玉的父亲是谁？” → `source=local`、`intent=relation`，答案含 **贾政**，热实例约 0.5 秒（冷启动时含唤醒时间） |
+| DeepSeek 增强 | “为什么经典作品总能跨越时代打动读者？” → `source=deepseek`、`intent=deepseek`，长答约 1200 字、约 6 秒（每次生成略有波动）；refs 含“DeepSeek 增强生成 · 基于本地知识库上下文”与“本地知识库 · 未命中” |
 | 图谱 | 贾宝玉一阶：25 节点 / 56 边；全库：398 节点 / 791 边；未登录 401 |
 | 词云 | 四书四图：红楼梦 100、三国演义 100、水浒传 100、西游记 33（按上限展示；西游总节点 33） |
 | 数据大屏 | 四指标 794/398/791/41；regions=8、jobs=7、role_heat=14；近期问答包含刚发生的提问；`updated_at` 为北京时间 |
-| 历史 | 管理员 `/api/qa/history` 记录刚刚两条公网问答（随后清理，见 §3.8） |
+| 历史 | 管理员 `/api/qa/history` 记录刚刚公网验收产生的问答，与大屏“最近提问”一致 |
 
 > 说明：渲染免费实例可能已休眠；如果恰好处于休眠态，`/api/health` 首个请求可能等待 30–60 秒，`deploy_verify.py` 默认给 150 秒超时，仍可按 `run/deploy.out.txt` 记录复核。
 
@@ -111,8 +112,8 @@
 
 脚本：`scripts/cloud_browser_check.js`；输出：`run/cloud_browser.out.txt`；截图：`docs/screenshots/cloud/`。通过本机代理以真实 Chrome（headless）访问公网域名，桌面 1440×1000 + 手机 390×844 / 2×，使用云端管理员密码经登录表单登录。结果：
 
-- 公网登录页标题“登录 · 墨韵”；管理员表单登录成功（顶部昵称“墨韵主人”）；首页 4 张书卡。
-- 问答页：DeepSeek 回答经前端 Markdown 渲染，`source=DeepSeek 大模型`，正文长度 1280 字符（每次生成措辞不同）；回答来源、追问、历史正常。
+- 公网登录页标题“登录 · 墨韵”；**只展示“读者 · demo”一键入口，不显示管理员一键按钮或本机默认密码**，说明为“云端演示环境 · HTTPS”；管理员用云端独立密码表单登录成功（顶部昵称“墨韵主人”）；首页 4 张书卡。
+- 问答页：DeepSeek 回答经前端 Markdown 渲染，`source=DeepSeek 大模型`，正文约 1200 字符（每次生成措辞不同）；回答来源、追问、历史正常。
 - 图谱：四书全图 398 人 / 791 条关系，4 个图例；渲染成功。
 - 词云：4 张 canvas 词云；大屏：四项指标 `794 条 | 398 位 | 791 条 | 41 人`，5 张 ECharts canvas。
 - 手机视口：首页、问答页、大屏均 `scrollWidth=390` 无横向溢出；手机端“贾宝玉的父亲是谁？”→ 回答含 **贾政**。
@@ -122,12 +123,12 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `01-login.png` | 公网登录页 |
+| `01-login.png` | 公网登录页（仅“读者 · demo”一键入口，无管理员默认凭据） |
 | `02-home.png` | 登录后首页（管理员） |
 | `03-qa-deepseek.png` | 公网 DeepSeek 增强问答（“大模型回答 / DeepSeek 大模型”） |
 | `04-graph.png` | 公网全库图谱 |
 | `05-wordcloud.png` | 公网人物词云（整页） |
-| `06-dashboard.png` | 公网数据大屏（更新时间 20:10、近期问答“刚刚”；整页） |
+| `06-dashboard.png` | 公网数据大屏（更新时间为北京时间、近期问答“刚刚”；整页） |
 | `07-mobile-login.png` ~ `10-mobile-dashboard.png` | 手机视口登录 / 首页 / 问答 / 大屏 |
 
 > 截图中的大屏“最近提问”为验收时真实写入的演示问答；重新部署或重新验收都会改变该时间与条数，属于正常业务数据。
@@ -142,7 +143,8 @@
 | 本机截图 26 张（桌面 16 + 手机 10） | 生成成功，问题 0 | `run/capture.out.txt`、`docs/screenshots/` |
 | 公网部署验收（API） | **25 / 25** | `run/deploy.out.txt` |
 | 公网真实浏览器验收 | **12 / 12**，异常 0 | `run/cloud_browser.out.txt`、`docs/screenshots/cloud/` |
-| 云端时区 | health 时间与北京时间偏差 2 秒；大屏显示“更新于 20:10”、最近提问“刚刚” | `run/redeploy_poll.out.txt`、`docs/screenshots/cloud/06-dashboard.png` |
+| 公网登录页凭据边界（修复后） | 12/12 中包含：公网无管理员一键入口、无默认密码提示，仅读者 demo 一键；云管理员表单登录成功 | `run/cloud_browser.out.txt`、`01-login.png`、`07-mobile-login.png` |
+| 云端时区 | health 时间与北京时间偏差 1–2 秒；大屏显示北京时间、最近提问“刚刚” | `run/redeploy_poll.out.txt`、`docs/screenshots/cloud/06-dashboard.png` |
 
 ---
 
